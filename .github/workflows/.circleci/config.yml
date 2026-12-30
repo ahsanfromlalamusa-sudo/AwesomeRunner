@@ -1,0 +1,15 @@
+
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - run: echo "CircleCI is connected to AwesomeRunner!"
+
+workflows:
+  test-workflow:
+    jobs:
+      - test
