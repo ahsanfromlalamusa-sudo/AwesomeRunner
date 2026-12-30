@@ -1,15 +1,25 @@
-
 version: 2.1
 
-jobs:
-  test:
-    docker:
-      - image: cimg/base:current
-    steps:
-      - checkout
-      - run: echo "CircleCI is connected to AwesomeRunner!"
+orbs:
+  unity: game-ci/unity@2
 
 workflows:
-  test-workflow:
+  build-android:
     jobs:
-      - test
+      - unity/build:
+          name: build-android-apk
+          step-name: Build AwesomeRunner Android APK
+          executor:
+            name: unity/ubuntu
+            target_platform: android
+            editor_version: 2021.3.6f1
+            resource_class: large
+          project-path: .
+          build-target: Android
+          compress: false
+          store-artifacts: true
+          unity-license-var-name: UNITY_LICENSE
+          unity-email-var-name: UNITY_EMAIL
+          unity-password-var-name: UNITY_PASSWORD
+          context: unity
+          no_output_timeout: 30m
