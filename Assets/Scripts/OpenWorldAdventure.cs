@@ -16,6 +16,7 @@ public class OpenWorldAdventure : MonoBehaviour
     private Material grass, darkGrass, stone, wood, gold, water, accent, leaf, skin, cloth;
     private GUIStyle titleStyle, hudStyle, buttonStyle, smallStyle;
     private float dayClock=0f, messageTimer=5f;
+    private bool jumpRequested=false;
     private string message="Explore the island. Find the ancient beacons.";
 
     private void Start()
@@ -256,7 +257,7 @@ public class OpenWorldAdventure : MonoBehaviour
         if(sprint&&move.sqrMagnitude>.1f)stamina=Mathf.Max(0,stamina-23f*Time.deltaTime);
         else stamina=Mathf.Min(100,stamina+15f*Time.deltaTime);
         if(controller.isGrounded)verticalSpeed=-1.5f;
-        if(controller.isGrounded&&(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.JoystickButton0)))verticalSpeed=8f;
+        if(controller.isGrounded&&(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.JoystickButton0)||jumpRequested)){verticalSpeed=8f;jumpRequested=false;}
         verticalSpeed+=Physics.gravity.y*Time.deltaTime;
         controller.Move((move*speed+Vector3.up*verticalSpeed)*Time.deltaTime);
         if(move.sqrMagnitude>.02f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*12f);
@@ -297,7 +298,7 @@ public class OpenWorldAdventure : MonoBehaviour
         GUI.Box(new Rect(Screen.width-145*s,12,132*s,48*s),"STAMINA "+Mathf.RoundToInt(stamina)+"%",hudStyle);
         GUI.Label(new Rect(14,Screen.height-48,Screen.width-28,35),messageTimer>0?message:"WASD / left stick: move   •   drag right side: look   •   Space: jump",smallStyle);
         if(finished){GUI.Box(new Rect(Screen.width*.18f,Screen.height*.35f,Screen.width*.64f,Screen.height*.2f),"ISLAND RESTORED\nAll three beacons are active.\nExplore freely.");}
-        if(GUI.Button(new Rect(Screen.width-125,Screen.height-155,105,92),"JUMP",buttonStyle)&&controller.isGrounded)verticalSpeed=8f;
+        if(GUI.Button(new Rect(Screen.width-125,Screen.height-155,105,92),"JUMP",buttonStyle))jumpRequested=true;
     }
 }
 public class AdventureCollectible : MonoBehaviour
