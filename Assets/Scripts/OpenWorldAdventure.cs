@@ -8,7 +8,7 @@ public class OpenWorldAdventure : MonoBehaviour
     private float yaw=0f, pitch=18f, verticalSpeed=0f, stamina=100f;
     private int crystals=0, beacons=0;
     private bool finished=false;
-    private Vector2 lookTouch, moveTouch;
+    private Vector2 lookTouch, moveTouch, moveOrigin, lookOrigin;
     private int lookFinger=-1, moveFinger=-1;
     private readonly List<GameObject> worldObjects=new List<GameObject>();
     private readonly List<Transform> crystalsInWorld=new List<Transform>();
@@ -146,6 +146,7 @@ public class OpenWorldAdventure : MonoBehaviour
             Vector3 p=new Vector3(Mathf.Cos(a)*r,0,Mathf.Sin(a)*r);p.y=TerrainHeight(p.x,p.z)+1.2f;
             GameObject c=Sphere("Floating sun crystal",p,Vector3.one*.72f,gold);
             c.transform.localScale=new Vector3(.65f,1.05f,.65f);
+            c.GetComponent<Collider>().isTrigger=true;
             c.AddComponent<AdventureCollectible>().Init(this,false);
             crystalsInWorld.Add(c.transform);
         }
@@ -171,6 +172,7 @@ public class OpenWorldAdventure : MonoBehaviour
     {
         Cube("Beacon plinth",p+Vector3.up*.6f,new Vector3(2.4f,1.2f,2.4f),stone);
         GameObject core=Sphere("Ancient beacon "+id,p+Vector3.up*2.4f,new Vector3(1.1f,2f,1.1f),accent);
+        core.GetComponent<Collider>().isTrigger=true;
         core.AddComponent<AdventureCollectible>().Init(this,true);
         beaconsInWorld.Add(core.transform);
         for(int i=0;i<4;i++)
@@ -220,8 +222,28 @@ public class OpenWorldAdventure : MonoBehaviour
     private void HandleMovement()
     {
         float h=Input.GetAxis("Horizontal"),v=Input.GetAxis("Vertical");
-        Vector2 mobile=Vector2.zero;
-        if(moveFinger>=0)mobile=moveTouch;
+        for(int i=0;i<Input.touchCount;i++)
+        {
+            Touch touch=Input.GetTouch(i);
+            if(touch.phase==TouchPhase.Began)
+            {
+                if(touch.position.x<Screen.width*.48f){moveFinger=touch.fingerId;moveOrigin=touch.position;}
+                else{lookFinger=touch.fingerId;lookOrigin=touch.position;}
+            }
+            if(touch.fingerId==moveFinger)
+            {
+                Vector2 delta=(touch.position-moveOrigin)/95f;
+                moveTouch=Vector2.ClampMagnitude(delta,1f);
+                if(touch.phase==TouchPhase.Ended||touch.phase==TouchPhase.Canceled){moveFinger=-1;moveTouch=Vector2.zero;}
+            }
+            if(touch.fingerId==lookFinger)
+            {
+                Vector2 delta=touch.deltaPosition;
+                yaw+=delta.x*.18f;pitch=Mathf.Clamp(pitch-delta.y*.12f,8f,48f);
+                if(touch.phase==TouchPhase.Ended||touch.phase==TouchPhase.Canceled)lookFinger=-1;
+            }
+        }
+        Vector2 mobile=moveFinger>=0?moveTouch:Vector2.zero;
         h=Mathf.Clamp(h+mobile.x,-1,1);v=Mathf.Clamp(v+mobile.y,-1,1);
         if(Input.GetMouseButton(1)){yaw+=Input.GetAxis("Mouse X")*3f;pitch-=Input.GetAxis("Mouse Y")*2f;}
         yaw+=Input.GetAxis("Mouse X")*0.15f;
@@ -275,10 +297,7 @@ public class OpenWorldAdventure : MonoBehaviour
         GUI.Box(new Rect(Screen.width-145*s,12,132*s,48*s),"STAMINA "+Mathf.RoundToInt(stamina)+"%",hudStyle);
         GUI.Label(new Rect(14,Screen.height-48,Screen.width-28,35),messageTimer>0?message:"WASD / left stick: move   •   drag right side: look   •   Space: jump",smallStyle);
         if(finished){GUI.Box(new Rect(Screen.width*.18f,Screen.height*.35f,Screen.width*.64f,Screen.height*.2f),"ISLAND RESTORED\nAll three beacons are active.\nExplore freely.");}
-        if(GUI.Button(new Rect(22,Screen.height-155,105,92),"MOVE",buttonStyle))moveTouch=new Vector2(0,1);
-        else if(Event.current.type==EventType.Repaint)moveTouch=Vector2.zero;
-        if(GUI.Button(new Rect(Screen.width-125,Screen.height-155,105,92),"JUMP",buttonStyle))verticalSpeed=8f;
-        if(GUI.Button(new Rect(Screen.width-125,Screen.height-255,105,75),"SPRINT",buttonStyle))stamina=Mathf.Max(0,stamina-1f);
+        if(GUI.Button(new Rect(Screen.width-125,Screen.height-155,105,92),"JUMP",buttonStyle)&&controller.isGrounded)verticalSpeed=8f;
     }
 }
 public class AdventureCollectible : MonoBehaviour
